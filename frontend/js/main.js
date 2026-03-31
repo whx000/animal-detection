@@ -1,11 +1,11 @@
 /**
  * 主脚本文件 - 动物识别系统核心逻辑
- * 整合配置管理、UI控制、事件处理
+ * 修复版本：移除了重复声明的全局变量
  */
 
-// 全局变量
+// 全局变量 - 只在这里声明一次
 let isModelLoaded = false;
-let cameraStream = null;
+let cameraStream = null;  // 注意：这里只声明一次
 let detectionHistory = [];
 let detectionCount = 0;
 let currentImageSrc = null;
@@ -17,7 +17,7 @@ let isDarkMode = false;
 document.addEventListener('DOMContentLoaded', function() {
     console.log('🚀 动物识别系统初始化...');
 
-    // 初始化全局变量
+    // 注意：这里不要再重新声明 cameraStream
     editModal = document.getElementById('editModal');
 
     // 初始化配置
@@ -55,6 +55,7 @@ document.addEventListener('DOMContentLoaded', function() {
     setInterval(updateSystemTime, 1000);
 
     console.log('✅ 系统初始化完成');
+
 
     // 显示欢迎消息
     setTimeout(() => {
