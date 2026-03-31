@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>动物识别系统 | 学号姓名展示</title>
+
+    <!-- ML5.js - 机器学习库 -->
+    <script src="https://unpkg.com/ml5@latest/dist/ml5.min.js"></script>
+
+    <!-- 字体和图标 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <!-- 样式文件 -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/ml5-style.css">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="images/favicon.ico">
+</head>
+<body>
+    <div class="container">
+        <!-- 导航栏 -->
+        <nav class="navbar">
+            <div class="logo">
+                <i class="fas fa-paw"></i>
+                <span>动物识别系统</span>
+            </div>
+            <div class="student-info">
+                <div class="student-id">
+                    <i class="fas fa-id-card"></i>
+                    <span id="displayStudentId">2023123456</span>
+                </div>
+                <div class="student-name">
+                    <i class="fas fa-user"></i>
+                    <span id="displayStudentName">张小明</span>
+                </div>
+            </div>
+        </nav>
+
+        <!-- 主要内容区域 -->
+        <main>
+            <!-- 个人信息展示区 -->
+            <section class="personal-info-section">
+                <div class="info-card">
+                    <h2><i class="fas fa-user-graduate"></i> 个人信息</h2>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <div class="info-label">
+                                <i class="fas fa-id-badge"></i> 学号
+                            </div>
+                            <div class="info-value" id="studentId">2023123456</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">
+                                <i class="fas fa-signature"></i> 姓名
+                            </div>
+                            <div class="info-value" id="studentName">张小明</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">
+                                <i class="fas fa-university"></i> 学院
+                            </div>
+                            <div class="info-value" id="studentCollege">计算机科学与技术学院</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">
+                                <i class="fas fa-calendar-alt"></i> 日期
+                            </div>
+                            <div class="info-value" id="currentDate">2026-03-31</div>
+                        </div>
+                    </div>
+                    <div class="info-edit">
+                        <button class="btn-edit" onclick="openEditModal()">
+                            <i class="fas fa-edit"></i> 编辑信息
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 动物识别区 -->
+            <section class="animal-detection-section">
+                <h2><i class="fas fa-search"></i> 动物识别系统</h2>
+                <p class="section-description">上传动物图片或使用摄像头实时识别</p>
+
+                <div class="detection-container">
+                    <!-- 上传区域 -->
+                    <div class="upload-area" id="dropZone">
+                        <div class="upload-icon">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                        </div>
+                        <h3>上传动物图片</h3>
+                        <p class="upload-hint">拖放图片或点击选择文件</p>
+                        <input type="file"
+                               id="imageInput"
+                               accept="image/*"
+                               class="file-input"
+                               onchange="handleImageUpload(event)">
+                        <div class="supported-formats">
+                            <span>支持格式：JPG、PNG、WebP</span>
+                            <span>最大大小：5MB</span>
+                        </div>
+                    </div>
+
+                    <!-- 摄像头区域 -->
+                    <div class="camera-area">
+                        <div class="camera-icon">
+                            <i class="fas fa-camera"></i>
+                        </div>
+                        <h3>实时摄像头识别</h3>
+                        <div class="camera-controls">
+                            <button class="btn-camera" id="startCamera" onclick="startCamera()">
+                                <i class="fas fa-video"></i> 开启摄像头
+                            </button>
+                            <button class="btn-camera stop" id="stopCamera" onclick="stopCamera()" disabled>
+                                <i class="fas fa-stop"></i> 停止
+                            </button>
+                        </div>
+                        <div class="video-container">
+                            <video id="cameraFeed" autoplay playsinline></video>
+                            <canvas id="cameraCanvas" style="display: none;"></canvas>
+                        </div>
+                        <button class="btn-capture" id="captureBtn" onclick="captureFromCamera()" disabled>
+                            <i class="fas fa-camera-retro"></i> 拍照识别
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 图片预览和识别结果 -->
+                <div class="result-container">
+                    <div class="image-preview">
+                        <h3><i class="fas fa-image"></i> 图片预览</h3>
+                        <div class="preview-box" id="previewBox">
+                            <div class="placeholder">
+                                <i class="fas fa-image"></i>
+                                <p>等待图片上传或拍摄</p>
+                            </div>
+                            <img id="previewImage" style="display: none;">
+                        </div>
+                        <div class="image-controls">
+                            <button class="btn-control" onclick="clearImage()">
+                                <i class="fas fa-trash"></i> 清除
+                            </button>
+                            <button class="btn-control" onclick="startDetection()" id="detectBtn" disabled>
+                                <i class="fas fa-search"></i> 开始识别
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="detection-results">
+                        <h3><i class="fas fa-chart-bar"></i> 识别结果</h3>
+                        <div class="results-box">
+                            <div class="loader" id="loader" style="display: none;">
+                                <div class="spinner"></div>
+                                <p>正在识别中...</p>
+                            </div>
+                            <div class="results-content" id="resultsContent">
+                                <div class="no-results">
+                                    <i class="fas fa-search"></i>
+                                    <p>识别结果将显示在这里</p>
+                                </div>
+                                <div class="top-result" id="topResult" style="display: none;">
+                                    <h4><i class="fas fa-trophy"></i> 最可能的结果</h4>
+                                    <div class="animal-card">
+                                        <div class="animal-icon">
+                                            <i class="fas fa-paw"></i>
+                                        </div>
+                                        <div class="animal-info">
+                                            <h5 id="topAnimalName">动物名称</h5>
+                                            <div class="confidence-bar">
+                                                <div class="confidence-fill" id="topConfidenceBar"></div>
+                                            </div>
+                                            <span class="confidence-text" id="topConfidenceText">0%</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="other-results" id="otherResults" style="display: none;">
+                                    <h4><i class="fas fa-list"></i> 其他可能性</h4>
+                                    <div class="results-list" id="resultsList"></div>
+                                </div>
+                                <div class="error-message" id="errorMessage" style="display: none;">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    <p id="errorText">识别失败，请重试</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="results-actions">
+                            <button class="btn-action" onclick="exportResults()" id="exportBtn" disabled>
+                                <i class="fas fa-download"></i> 导出结果
+                            </button>
+                            <button class="btn-action" onclick="shareResults()" id="shareBtn" disabled>
+                                <i class="fas fa-share-alt"></i> 分享
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 识别历史 -->
+            <section class="history-section">
+                <h2><i class="fas fa-history"></i> 识别历史</h2>
+                <div class="history-container">
+                    <div class="history-list" id="historyList">
+                        <div class="empty-history">
+                            <i class="fas fa-clock"></i>
+                            <p>暂无识别记录</p>
+                            <small>开始识别动物来创建记录</small>
+                        </div>
+                    </div>
+                    <div class="history-controls">
+                        <button class="btn-history" onclick="clearHistory()">
+                            <i class="fas fa-trash-alt"></i> 清除历史
+                        </button>
+                        <button class="btn-history" onclick="exportHistory()">
+                            <i class="fas fa-file-export"></i> 导出历史
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- 编辑信息模态框 -->
+        <div class="modal" id="editModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3><i class="fas fa-user-edit"></i> 编辑个人信息</h3>
+                    <button class="modal-close" onclick="closeEditModal()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="editStudentId">
+                            <i class="fas fa-id-card"></i> 学号
+                        </label>
+                        <input type="text"
+                               id="editStudentId"
+                               placeholder="请输入学号"
+                               value="2023123456">
+                    </div>
+                    <div class="form-group">
+                        <label for="editStudentName">
+                            <i class="fas fa-user"></i> 姓名
+                        </label>
+                        <input type="text"
+                               id="editStudentName"
+                               placeholder="请输入姓名"
+                               value="张小明">
+                    </div>
+                    <div class="form-group">
+                        <label for="editStudentCollege">
+                            <i class="fas fa-university"></i> 学院
+                        </label>
+                        <input type="text"
+                               id="editStudentCollege"
+                               placeholder="请输入学院"
+                               value="计算机科学与技术学院">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" onclick="closeEditModal()">
+                        取消
+                    </button>
+                    <button class="btn btn-primary" onclick="savePersonalInfo()">
+                        <i class="fas fa-save"></i> 保存更改
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 系统信息栏 -->
+        <div class="system-status">
+            <div class="status-item">
+                <i class="fas fa-microchip"></i>
+                <span>模型状态: <span id="modelStatus">加载中...</span></span>
+            </div>
+            <div class="status-item">
+                <i class="fas fa-database"></i>
+                <span>识别次数: <span id="detectionCount">0</span></span>
+            </div>
+            <div class="status-item">
+                <i class="fas fa-clock"></i>
+                <span>最后识别: <span id="lastDetectionTime">--</span></span>
+            </div>
+        </div>
+
+        <!-- 页脚 -->
+        <footer>
+            <div class="footer-content">
+                <div class="footer-left">
+                    <h4><i class="fas fa-graduation-cap"></i> 学号姓名展示与动物识别系统</h4>
+                    <p>基于TensorFlow.js和MobileNet模型的动物识别系统</p>
+                </div>
+                <div class="footer-right">
+                    <div class="project-info">
+                        <p><i class="fas fa-user-graduate"></i> 学生信息</p>
+                        <p>学号: <span id="footerStudentId">2023123456</span></p>
+                        <p>姓名: <span id="footerStudentName">张小明</span></p>
+                    </div>
+                    <div class="project-links">
+                        <a href="https://github.com/你的用户名/animal-recognition-system" target="_blank">
+                            <i class="fab fa-github"></i> GitHub仓库
+                        </a>
+                        <a href="#" onclick="showAbout()">
+                            <i class="fas fa-info-circle"></i> 关于项目
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>© 2026 动物识别系统 | 版本 1.0.0 | 最后更新: <span id="lastUpdate">2026-03-31</span></p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- JavaScript文件 -->
+    <script src="js/config.js"></script>
+    <script src="js/animal-detection.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
